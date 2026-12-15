@@ -1,6 +1,6 @@
 allowBuilds:
-  bcrypt: set this to true or false
-  esbuild: set this to true or false
+  bcrypt: true
+  esbuild: true
 minimumReleaseAgeExclude:
   - '@aws-sdk/checksums@3.1002.10'
   - '@aws-sdk/client-s3@3.1190.0'

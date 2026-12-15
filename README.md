@@ -139,7 +139,7 @@ git clone https://github.com/rajwindersxxx/bytebites.git
 
 ```sh
 cd bitebytes
-npm install
+pnpm install
 ```
 
 3.Add a `.env.local` file:
@@ -156,7 +156,7 @@ rename sample.env to .eve.local and put your keys
 5.Finally, run the project:
 
 ```sh
-npm run dev
+pnpm dev
 ```
 
 6.Access the project at [http://localhost:3000](http://localhost:3000)
