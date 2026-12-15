@@ -45,7 +45,7 @@ export default async function RootLayout({
       className={` ${poppins.variable} ${quicksand.variable} dark text-sm transition-colors sm:text-base`}
     >
       <body
-        className={`bg-natural-cream font-poppins text-gray-800 dark:text-gray-300`}
+        className={`bg-natural-cream font-poppins text-stone-800 dark:text-stone-200`}
       >
         <SessionAuthProvider>
           <QueryProvider>

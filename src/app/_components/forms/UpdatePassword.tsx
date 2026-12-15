@@ -37,26 +37,32 @@ function UpdatePassword() {
       className="grid-cols-[0.3fr_1fr] items-center gap-4 py-8 sm:grid"
       onSubmit={handleSubmit((data) => handlePasswordChange(data))}
     >
-      <label className="sm:auto mb-2 inline-block">Current Password:</label>
+      <label className="mb-2 inline-block text-sm font-medium text-stone-700 dark:text-stone-300 sm:mb-0">
+        Current Password:
+      </label>
       <div className="flex flex-col">
         <Input
           type="password"
-          className="mb-4 w-full p-2 sm:mb-auto"
+          className="mb-4 w-full p-2 sm:mb-0"
           placeHolder="Enter current password"
           {...register("currentPassword", {
             required: "Current password is required",
           })}
         />
         {errors.currentPassword && (
-          <p className="text-red-500">{errors.currentPassword.message}</p>
+          <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+            {errors.currentPassword.message}
+          </p>
         )}
       </div>
 
-      <label className="sm:auto mb-2 inline-block">New Password:</label>
+      <label className="mb-2 inline-block text-sm font-medium text-stone-700 dark:text-stone-300 sm:mb-0">
+        New Password:
+      </label>
       <div className="flex flex-col">
         <Input
           type="password"
-          className="mb-4 w-full p-2 sm:mb-auto"
+          className="mb-4 w-full p-2 sm:mb-0"
           placeHolder="Enter new password"
           {...register("newPassword", {
             required: "New password is required",
@@ -67,15 +73,19 @@ function UpdatePassword() {
           })}
         />
         {errors.newPassword && (
-          <p className="text-red-500">{errors.newPassword.message}</p>
+          <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+            {errors.newPassword.message}
+          </p>
         )}
       </div>
 
-      <label className="sm:auto mb-2 inline-block">Confirm password:</label>
+      <label className="mb-2 inline-block text-sm font-medium text-stone-700 dark:text-stone-300 sm:mb-0">
+        Confirm Password:
+      </label>
       <div className="flex flex-col">
         <Input
           type="password"
-          className="mb-4 w-full p-2 sm:mb-auto"
+          className="mb-4 w-full p-2 sm:mb-0"
           placeHolder="Confirm new password"
           {...register("confirmPassword", {
             required: "Confirm password is required",
@@ -84,7 +94,9 @@ function UpdatePassword() {
           })}
         />
         {errors.confirmPassword && (
-          <p className="text-red-500">{errors.confirmPassword.message}</p>
+          <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+            {errors.confirmPassword.message}
+          </p>
         )}
       </div>
 

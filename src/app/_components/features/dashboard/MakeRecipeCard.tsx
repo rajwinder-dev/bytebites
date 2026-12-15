@@ -4,11 +4,14 @@ import { SecondaryButton } from "../../ui/Buttons";
 import { useForm } from "react-hook-form";
 import { useState } from "react";
 import { makeARecipe } from "@/app/_actions/recipesActions";
+import { useRecipeData } from "@/app/_context/RecipeDataContext";
+import type { RecipeObject } from "@/app/_types/RecipeTypes";
 import { useRouter } from "next/navigation";
 // import MiniSpinner from "../../ui/MiniSpinner";
 
 function MakeRecipeCard() {
   const router = useRouter();
+  const { notifyAiRecipeReady } = useRecipeData();
   const { handleSubmit, register, reset } = useForm<{
     ingredients: string[];
   }>();
@@ -38,8 +41,10 @@ function MakeRecipeCard() {
         return { value: item };
       });
       const output = await makeARecipe({ ingredient: transformedData });
-      sessionStorage.setItem("generatedRecipe", JSON.stringify(output));
-      router.push("/generateRecipe/generatedRecipe");
+      if (output && !("error" in output)) {
+        notifyAiRecipeReady(output as unknown as RecipeObject);
+      }
+      router.push("/ai-recipes");
     } else {
       return null; //
     }

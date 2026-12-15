@@ -1,18 +1,28 @@
 "use server";
-import { mergeIngredients, mergeUserShoppingList } from "../_helper/helper";
 import {
-  checkAllItemsDB,
-  clearShoppingListDB,
-  createUserShoppingList,
-  getUserShoppingListDB,
-  removeShoppingListItemDB,
-  updateShoppingItemStatesDB,
-} from "../_servers/supabase/shopping";
+  getUserID,
+  mergeIngredients,
+  mergeUserShoppingList,
+} from "../_helper/helper";
+import {
+  checkAllShoppingItemsForUser,
+  clearShoppingListForUser,
+  getUserShoppingListForUser,
+  removeShoppingListItemForUser,
+  replaceUserShoppingList,
+  updateShoppingItemStatusForUser,
+} from "@/modules/shopping/shopping.service";
 import {
   RecipeObject,
   ExtendedIngredients,
   UserShoppingList,
 } from "../_types/RecipeTypes";
+
+async function requireUserId(): Promise<number> {
+  const id = await getUserID();
+  if (!id) throw new Error("You need to login.");
+  return Number(id);
+}
 
 export async function makeAShoppingList(
   recipeData: RecipeObject[],
@@ -20,37 +30,41 @@ export async function makeAShoppingList(
   userId: number,
   oldIngredientData?: UserShoppingList[] | void,
 ) {
+  const authedUserId = await requireUserId();
   let shoppingList = mergeIngredients(recipeData, ingredientData).map(
-    (item) => {
-      return { ...item, userId };
-    },
+    (item) => ({ ...item, userId: authedUserId || userId }),
   );
-  if (oldIngredientData)
+  if (oldIngredientData) {
     shoppingList = mergeUserShoppingList(oldIngredientData, shoppingList);
-  return await createUserShoppingList(shoppingList);
+  }
+  return replaceUserShoppingList(authedUserId, shoppingList);
 }
 
-export async function removeShoppingListItem(
-  ingredientId: number,
-) {
-  return await removeShoppingListItemDB(ingredientId);
+export async function removeShoppingListItem(ingredientId: number) {
+  const userId = await requireUserId();
+  return removeShoppingListItemForUser(userId, ingredientId);
 }
 
 export async function updateShoppingItemStates(
-  IngredientId: number,
+  ingredientId: number,
   purchasedStatus: boolean,
 ) {
-  return await updateShoppingItemStatesDB(
-    IngredientId,
-    purchasedStatus,
-  );
+  const userId = await requireUserId();
+  return updateShoppingItemStatusForUser(userId, ingredientId, purchasedStatus);
 }
+
 export async function getUserShoppingList() {
-  return await getUserShoppingListDB();
+  const id = await getUserID();
+  if (!id) return [];
+  return getUserShoppingListForUser(Number(id));
 }
+
 export async function checkAllItems() {
-  return await checkAllItemsDB();
+  const userId = await requireUserId();
+  return checkAllShoppingItemsForUser(userId);
 }
+
 export async function clearShoppingList() {
-  return await clearShoppingListDB();
+  const userId = await requireUserId();
+  return clearShoppingListForUser(userId);
 }

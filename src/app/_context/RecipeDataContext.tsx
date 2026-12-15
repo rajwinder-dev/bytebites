@@ -5,6 +5,7 @@ import { useLikedRecipes } from "../_hooks/useLikedRecipes";
 import { useSavedRecipes } from "../_hooks/useSavedRecipes";
 import { RecipeObject } from "../_types/RecipeTypes";
 import { useGenerateRecipe } from "../_hooks/useGenerateRecipe";
+import type { AiGeneratedRecipeHistoryItem } from "@/modules/recipes/ai-history.service";
 interface props {
   children: React.ReactNode;
 }
@@ -18,6 +19,13 @@ interface RecipeContextType {
   isSavePending: boolean;
   isLikePending: boolean;
   generatedRecipe: RecipeObject | undefined;
+  aiRecipesHistory: AiGeneratedRecipeHistoryItem[];
+  isLoadingAiRecipes: boolean;
+  unreadAiRecipesCount: number;
+  isDeletingAiRecipe: boolean;
+  markAiRecipesAsSeen: () => void;
+  deleteAiRecipe: (historyId: number) => void;
+  notifyAiRecipeReady: (recipe: RecipeObject) => void;
   toggleLike: (recipeId: number) => void;
   toggleSave: (recipeId: number) => void;
   clearUserRecipeData: () => void;
@@ -34,7 +42,18 @@ function RecipeDataContext({ children }: props) {
     isLikePending,
     setLikedRecipes,
   } = useLikedRecipes();
-  const { status, generatedRecipe, generateRecipe } = useGenerateRecipe();
+  const {
+    status,
+    generatedRecipe,
+    generateRecipe,
+    aiRecipesHistory,
+    isLoadingAiRecipes,
+    unreadAiRecipesCount,
+    markAiRecipesAsSeen,
+    deleteAiRecipe,
+    isDeletingAiRecipe,
+    notifyAiRecipeReady,
+  } = useGenerateRecipe();
   const {
     savedRecipes,
     setSavedRecipes,
@@ -62,6 +81,13 @@ function RecipeDataContext({ children }: props) {
         status,
         generatedRecipe,
         generateRecipe,
+        aiRecipesHistory,
+        isLoadingAiRecipes,
+        unreadAiRecipesCount,
+        markAiRecipesAsSeen,
+        deleteAiRecipe,
+        isDeletingAiRecipe,
+        notifyAiRecipeReady,
         clearUserRecipeData,
       }}
     >

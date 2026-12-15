@@ -4,6 +4,8 @@ import React, { useState } from "react";
 import { uniqueId } from "lodash";
 import { useFieldArray, useForm } from "react-hook-form";
 import { makeARecipe } from "@/app/_actions/recipesActions";
+import { useRecipeData } from "@/app/_context/RecipeDataContext";
+import type { RecipeObject } from "@/app/_types/RecipeTypes";
 import Input from "../ui/Input";
 import { IconButton,  } from "../ui/Buttons";
 import Spinner from "../ui/Spinner";
@@ -16,6 +18,7 @@ type Data = {
 export default function GenerateRecipeForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [recipePreview, setRecipePreview] = useState<string | null>(null);
+  const { notifyAiRecipeReady } = useRecipeData();
   const { control, register, handleSubmit, reset } = useForm<Data>({
     defaultValues: {
       ingredient: [{ value: "" }, { value: "" }, { value: "" }],
@@ -28,12 +31,17 @@ export default function GenerateRecipeForm() {
 
   async function onSubmit(data: Data) {
     setIsLoading(true);
-    const output = await makeARecipe(data);
-    sessionStorage.setItem("generatedRecipe", JSON.stringify(output));
-    const previewData = "review" in output ? output.review : null;
-    setRecipePreview(previewData);
-    reset();
-    setIsLoading(false);
+    try {
+      const output = await makeARecipe(data);
+      if (output && !("error" in output)) {
+        notifyAiRecipeReady(output as unknown as RecipeObject);
+      }
+      const previewData = "review" in output ? output.review : null;
+      setRecipePreview(previewData);
+      reset();
+    } finally {
+      setIsLoading(false);
+    }
   }
   return (
     <>

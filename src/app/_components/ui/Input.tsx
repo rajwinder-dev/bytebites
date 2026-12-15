@@ -8,6 +8,7 @@ interface props {
   className?: string;
   name?: string;
   defaultValue?: string | number;
+  required?: boolean;
 }
 const Input = React.forwardRef<HTMLInputElement, props>(function Input(
   {
@@ -26,7 +27,7 @@ const Input = React.forwardRef<HTMLInputElement, props>(function Input(
   return (
     <input
       type={type}
-      className={`rounded-md border border-primary dark:text-natural-cream dark:bg-gray-300 dark:disabled:bg-gray-400 ${className}`}
+      className={`rounded-md border border-stone-300 bg-white text-stone-900 placeholder:text-stone-400 transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:cursor-not-allowed disabled:bg-stone-100 disabled:text-stone-500 dark:border-stone-600 dark:bg-natural-cream dark:text-stone-100 dark:placeholder:text-stone-400 dark:focus:border-accent dark:focus:ring-accent/25 dark:disabled:bg-stone-800/60 dark:disabled:text-stone-400 ${className}`}
       placeholder={placeHolder}
       onChange={onChange}
       value={value}

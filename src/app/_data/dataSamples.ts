@@ -16902,7 +16902,7 @@ export const searchRecipe = {
 export const sampleAIrecipe = {
   id: 87654321,
   image:
-    "https://jmqspgxmomqtfvttimnj.supabase.co/storage/v1/object/public/generatedimages//87654321.png",
+    "/missingImage.jpg",
   title: "Vegetable & Mozzarella Rice Bowl with Strawberry Orange Garnish",
   readyInMinutes: 45,
   servings: 4,

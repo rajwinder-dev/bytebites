@@ -7,21 +7,31 @@ import { Metadata } from "next";
 import DashBoardCards from "../_components/features/dashboard/DashBoardCards";
 import CartCard from "../_components/features/dashboard/CartCard";
 import { redirect } from "next/navigation";
+
 export const metadata: Metadata = {
   title: "Dashboard",
 };
-async function page() {
+
+async function DashboardPage() {
   const session = await auth();
   if (!session?.user) {
-    redirect("/");
+    redirect("/login");
   }
 
   return (
-    <div className="px-8 py-4">
-      <h2 className="p-4 text-center text-2xl capitalize">
-        Welcome {session?.user?.name}
-      </h2>
-      <div className="grid h-[calc(100vh-145px)] grid-cols-1  sm:grid-cols-2 lg:grid-cols-4 grid-rows-[min-content_auto_min-content] gap-8 place-content-start">
+    <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-8">
+      <div className="mb-6 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 className="text-2xl font-bold capitalize tracking-tight text-stone-900 dark:text-stone-100">
+            Welcome back, {session.user.name || "Chef"}
+          </h2>
+          <p className="text-sm text-stone-500 dark:text-stone-400">
+            Here&apos;s your kitchen overview, upcoming meals, and shopping status.
+          </p>
+        </div>
+      </div>
+
+      <div className="grid min-h-[calc(100vh-180px)] grid-cols-1 place-content-start gap-6 sm:grid-cols-2 lg:grid-cols-4">
         <DashBoardCards />
         <ActivityCard />
         <RequiredIngredientCard />
@@ -33,4 +43,4 @@ async function page() {
   );
 }
 
-export default page;
+export default DashboardPage;

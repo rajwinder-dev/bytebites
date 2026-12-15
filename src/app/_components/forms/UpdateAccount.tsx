@@ -42,27 +42,33 @@ function UpdateAccount() {
       className="grid-cols-[0.3fr_1fr] items-center gap-4 py-8 sm:grid"
       onSubmit={handleSubmit((data) => handleFormSubmit(data))}
     >
-      <label className="sm:auto mb-2 inline-block">Email Address:</label>
+      <label className="mb-2 inline-block text-sm font-medium text-stone-700 dark:text-stone-300 sm:mb-0">
+        Email Address:
+      </label>
       <Input
         type="text"
-        className="mb-4 w-full p-2 sm:mb-auto"
+        className="mb-4 w-full p-2 sm:mb-0"
         placeHolder="Email Address"
         disabled={true}
         defaultValue={userData?.email}
       />
-      <label className="sm:auto mb-2 inline-block">Full Name:</label>
+      <label className="mb-2 inline-block text-sm font-medium text-stone-700 dark:text-stone-300 sm:mb-0">
+        Full Name:
+      </label>
       <Input
         type="text"
-        className="mb-4 w-full p-2 sm:mb-auto"
-        placeHolder="your Full name"
+        className="mb-4 w-full p-2 sm:mb-0"
+        placeHolder="Your full name"
         defaultValue={userData?.username}
         {...register("username", { required: true })}
       />
-      <label className="sm:auto mb-2 inline-block">Avatar:</label>
+      <label className="mb-2 inline-block text-sm font-medium text-stone-700 dark:text-stone-300 sm:mb-0">
+        Avatar:
+      </label>
       <Input
         type="file"
-        className="mb-4 w-full p-2 sm:mb-auto"
-        placeHolder="Email Address"
+        className="mb-4 w-full p-1.5 text-sm file:mr-4 file:cursor-pointer file:rounded-md file:border-0 file:bg-primary/15 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-primary hover:file:bg-primary/25 dark:file:bg-primary/20 dark:file:text-accent sm:mb-0"
+        placeHolder="Choose an avatar image"
         {...register("file")}
       />
       <div className="col-span-2 flex gap-4 justify-self-end">

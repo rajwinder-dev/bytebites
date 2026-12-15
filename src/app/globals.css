@@ -1,56 +1,79 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
 @layer base {
+  :root {
+    --color-primary: #ea580c;
+    --color-secondary: #1c1917;
+    --color-accent: #f97316;
+    --color-green: #16a34a;
+    --color-beige: #f3f1ed;
+    --color-terracotta: #dc2626;
+    --color-sage: #86efac;
+    --color-cream: #faf9f6;
+
+    --color-primary-rgb: 234 88 12;
+    --color-secondary-rgb: 28 25 23;
+    --color-accent-rgb: 249 115 22;
+    --color-green-rgb: 22 163 74;
+    --color-beige-rgb: 243 241 237;
+    --color-terracotta-rgb: 220 38 38;
+    --color-sage-rgb: 134 239 172;
+    --color-cream-rgb: 250 249 246;
+  }
+
+  .dark {
+    --color-primary: #e87a30;
+    --color-secondary: #f5efe6;
+    --color-accent: #f0944d;
+    --color-green: #52a463;
+    --color-beige: #312823;
+    --color-terracotta: #d9644a;
+    --color-sage: #86b88a;
+    --color-cream: #241e1a;
+    --color-beige-dark: #3e332c;
+
+    --color-primary-rgb: 232 122 48;
+    --color-secondary-rgb: 245 239 230;
+    --color-accent-rgb: 240 148 77;
+    --color-green-rgb: 82 164 99;
+    --color-beige-rgb: 49 40 35;
+    --color-terracotta-rgb: 217 100 74;
+    --color-sage-rgb: 134 184 138;
+    --color-cream-rgb: 36 30 26;
+  }
+
   .miniSpinner {
-    width: 1.5rem;
-    height: 1.5rem;
-    /* aspect-ratio: 1; */
+    width: 1.25rem;
+    height: 1.25rem;
     border-radius: 50%;
     border: 0.1875rem solid theme("colors.natural.beige");
-    border-right-color: theme("colors.natural.sage");
-    animation: rotate 1s infinite linear;
+    border-right-color: theme("colors.primary");
+    animation: rotate 0.8s infinite linear;
   }
-  :root {
-    --color-primary: #e67e22;
-    --color-secondary: #8b4513;
-    --color-accent: #f4a261;
-    --color-green: #6a994e;
-    --color-beige: #f5e1da;
-    --color-terracotta: #d5573b;
-    --color-sage: #b7c59b;
-    --color-cream: #fff5e1;
-  }
-  .dark {
-    --color-primary: #cc6618;
-    --color-secondary: #66330c;
-    --color-accent: #d98f4d;
-    --color-green: #55803d;
-    --color-beige: #4a3d38;
-    --color-terracotta: #a8422b;
-    --color-sage: #8a9675;
-    --color-cream: #332d28;
-    --color-beige-dark: #9b8b85;
-  }
+
   .spinner {
     margin: 3.2rem auto 1.6rem;
-    width: 3.75rem;
+    width: 3.25rem;
     aspect-ratio: 1;
     border-radius: 50%;
-    border: 0.5rem solid theme("colors.natural.beige");
-    border-right-color: theme("colors.natural.sage");
-    animation: rotate 1s infinite linear;
+    border: 0.35rem solid theme("colors.natural.beige");
+    border-right-color: theme("colors.primary");
+    animation: rotate 0.9s infinite linear;
   }
+
   .loadingSpinner {
-    width: 3rem;
-    height: 3rem;
+    width: 2.75rem;
+    height: 2.75rem;
     border-radius: 50%;
     display: inline-block;
     border-top: 0.1875rem solid #fff;
     border-right: 0.1875rem solid transparent;
     box-sizing: border-box;
-    animation: rotation 1.6s linear infinite;
+    animation: rotation 1.2s linear infinite;
   }
+
   .loadingBars {
     width: 2rem;
     aspect-ratio: 1;
@@ -62,19 +85,27 @@
     background-size: 20% 100%;
     animation: l1 1s infinite linear;
   }
+
   .classicLoader {
     width: fit-content;
     font-family: monospace;
     height: 2rem;
-    font-size: 24px;
+    font-size: 20px;
     clip-path: inset(0 3ch 0 0);
     animation: l4 1s steps(4) infinite;
   }
+
   .classicLoader:before {
-    content:"Logging In..."
+    content: "Logging In...";
   }
-  @keyframes l4 {to{clip-path: inset(0 -1ch 0 0)}}
+
+  @keyframes l4 {
+    to {
+      clip-path: inset(0 -1ch 0 0);
+    }
+  }
 }
+
 @layer utilities {
   .iconOutlineStyles {
     @apply h-6 w-6 stroke-natural-terracotta transition-all hover:scale-110 active:scale-125 dark:stroke-accent;
@@ -83,40 +114,24 @@
     @apply fill-natural-terracotta dark:fill-accent;
   }
 
-  /* HTML: <div class="loader"></div> */
-
   @keyframes l1 {
     0% {
-      background-size:
-        20% 100%,
-        20% 100%,
-        20% 100%;
+      background-size: 20% 100%, 20% 100%, 20% 100%;
     }
     33% {
-      background-size:
-        20% 10%,
-        20% 100%,
-        20% 100%;
+      background-size: 20% 10%, 20% 100%, 20% 100%;
     }
     50% {
-      background-size:
-        20% 100%,
-        20% 10%,
-        20% 100%;
+      background-size: 20% 100%, 20% 10%, 20% 100%;
     }
     66% {
-      background-size:
-        20% 100%,
-        20% 100%,
-        20% 10%;
+      background-size: 20% 100%, 20% 100%, 20% 10%;
     }
     100% {
-      background-size:
-        20% 100%,
-        20% 100%,
-        20% 100%;
+      background-size: 20% 100%, 20% 100%, 20% 100%;
     }
   }
+
   @keyframes rotation {
     0% {
       transform: rotate(0deg);
@@ -125,33 +140,44 @@
       transform: rotate(360deg);
     }
   }
+
   ::-webkit-scrollbar {
-    width: 0.1875rem;
+    width: 0.35rem;
+    height: 0.35rem;
   }
+
   ::-webkit-scrollbar-thumb {
-    background: #888;
-    border-radius: 0.625rem;
+    background: #a8a29e;
+    border-radius: 9999px;
   }
+
   ::-webkit-scrollbar-thumb:hover {
-    background: #555;
+    background: #78716c;
   }
+
+  .dark ::-webkit-scrollbar-thumb {
+    background: #5c4d44;
+  }
+
+  .dark ::-webkit-scrollbar-thumb:hover {
+    background: #786559;
+  }
+
   @keyframes rotate {
     to {
       transform: rotate(1turn);
     }
   }
-  .rdp-root {
-    --rdp-accent-color: indigo !important;
-    --rdp-accent-background-color: #f0f0f0; /* Change the accent background color. */
-  }
+
   .tooltipArrow {
     clip-path: polygon(51% 50%, 100% 50%, 50% 100%, 0% 50%);
   }
 }
 
 :root .fc .fc-daygrid-event {
-  @apply mt-[.25rem] cursor-pointer;
+  @apply mt-[.25rem] cursor-pointer rounded-md px-1.5 py-0.5 text-xs;
 }
+
 .rdp-root {
-  --rdp-accent-color: var(--color-accent) !important;
+  --rdp-accent-color: var(--color-primary) !important;
 }

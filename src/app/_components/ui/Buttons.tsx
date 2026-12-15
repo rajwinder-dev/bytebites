@@ -11,7 +11,7 @@ export function PrimaryButton({ children, type, className , onClick, disabled}: 
     <button
       type={type}
       onClick={onClick}
-      className={`rounded-md bg-accent px-4 py-2 text-secondary transition-all hover:bg-primary disabled:cursor-not-allowed ${className}`}
+      className={`rounded-md bg-primary px-4 py-2 font-medium text-white transition-all hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 dark:text-stone-950 ${className}`}
       disabled={disabled}
     >
       {children}

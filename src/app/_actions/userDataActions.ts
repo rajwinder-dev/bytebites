@@ -1,21 +1,36 @@
 "use server";
-import { getIngredientsFormDB } from "../_servers/supabase/recipes";
+import { getUserID } from "../_helper/helper";
+import { getRecipeDetailsData } from "./recipesActions";
 import {
-  addRemoveSavedRecipeDB,
-  addRemoveLikedRecipeDB,
-  getSavedRecipeSDB,
-  getLikedRecipesDB,
-} from "../_servers/supabase/userData";
+  getLikedRecipesForUser,
+  getSavedRecipesForUser,
+  toggleLikedRecipeForUser,
+  toggleSavedRecipeForUser,
+} from "@/modules/bookmarks/bookmarks.service";
+import { getIngredientsFromDB } from "@/modules/recipes/recipe.service";
 import { RecipeObject } from "../_types/RecipeTypes";
+
+async function requireUserId(): Promise<number> {
+  const id = await getUserID();
+  if (!id) throw new Error("You need to login.");
+  return Number(id);
+}
 
 export async function addRemoveSavedRecipe(
   recipeId: number,
   remove: boolean | undefined,
   recipeObject?: RecipeObject | null,
 ) {
-  delete recipeObject?.review;
+  const userId = await requireUserId();
+  if (recipeObject) delete recipeObject.review;
   if (remove === undefined) throw new Error("Value is not boolean");
-  return await addRemoveSavedRecipeDB(recipeId, remove, recipeObject);
+  return toggleSavedRecipeForUser(
+    userId,
+    recipeId,
+    remove,
+    recipeObject,
+    (id) => getRecipeDetailsData(id) as Promise<RecipeObject>,
+  );
 }
 
 export async function addRemoveLikedRecipe(
@@ -23,19 +38,30 @@ export async function addRemoveLikedRecipe(
   remove: boolean | undefined,
   recipeObject?: RecipeObject | null,
 ) {
-  delete recipeObject?.review;
+  const userId = await requireUserId();
+  if (recipeObject) delete recipeObject.review;
   if (remove === undefined) throw new Error("Value is not boolean");
-  return await addRemoveLikedRecipeDB(recipeId, remove, recipeObject);
+  return toggleLikedRecipeForUser(
+    userId,
+    recipeId,
+    remove,
+    recipeObject,
+    (id) => getRecipeDetailsData(id) as Promise<RecipeObject>,
+  );
 }
 
 export async function getSavedRecipes() {
-  return await getSavedRecipeSDB();
+  const id = await getUserID();
+  if (!id) return [];
+  return getSavedRecipesForUser(Number(id));
 }
 
 export async function getLikedRecipes() {
-  return await getLikedRecipesDB();
+  const id = await getUserID();
+  if (!id) return [];
+  return getLikedRecipesForUser(Number(id));
 }
 
 export async function getSavedRecipeIngredients(recipeId: number) {
-  return await getIngredientsFormDB(recipeId);
+  return getIngredientsFromDB(recipeId);
 }

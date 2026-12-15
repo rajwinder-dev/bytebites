@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getUpcomingIngredients,
   removeUpcomingIngredientItem,
-} from "../_servers/supabase/mealPlanning";
+} from "../_actions/mealPlanning";
 import { useSession } from "next-auth/react";
 import { ExtendedIngredients, RecipeObject } from "../_types/RecipeTypes";
 
@@ -14,15 +14,16 @@ function useRequiredIngredients() {
     queryFn: () => getUpcomingIngredients(),
     queryKey: ["upComingIngredients"],
     staleTime: Infinity,
+    enabled: Boolean(userId),
   });
   const requiredIngredientsList = groupRecipesById(
-    IngredientData || [],
+    (IngredientData as unknown as RequiredIngredientRecord[]) || [],
     Number(userId),
   );
 
   const { mutate: removeUpcomingIngredient } = useMutation({
     mutationFn: (id: number) => {
-      if (!userId) throw new Error("userId undefined ");
+      if (!userId) throw new Error("userId undefined");
       return removeUpcomingIngredientItem(id);
     },
     onSuccess: () => {
@@ -34,13 +35,15 @@ function useRequiredIngredients() {
 
 export default useRequiredIngredients;
 
+interface RequiredIngredientRecord {
+  id: number;
+  recipeId: number;
+  bitebytesRecipes: RecipeObject;
+  extendedIngredients: ExtendedIngredients;
+}
+
 function groupRecipesById(
-  data: {
-    id: number;
-    recipeId: number;
-    bitebytesRecipes: RecipeObject;
-    extendedIngredients: ExtendedIngredients;
-  }[],
+  data: RequiredIngredientRecord[],
   userId: number,
 ) {
   return Object.values(

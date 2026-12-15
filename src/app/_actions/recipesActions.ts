@@ -6,6 +6,7 @@ import {
   recipeDetails,
   recipeSearchBased,
   sampleAIrecipe,
+  searchRecipe,
   similarRecipe,
 } from "../_data/dataSamples";
 import { simulateApiRequest } from "../_helper/helper";
@@ -19,9 +20,22 @@ import {
   getRecipeByIngredients,
   getSimilarRecipes,
 } from "../_servers/foodApi";
-import { uploadAIimage } from "../_servers/supabase/bucket";
-import { getRecipeFormDB } from "../_servers/supabase/recipes";
-import { getUserDataDB, updateUserPointsDB } from "../_servers/supabase/users";
+import {
+  addRecipeToDB,
+  getRecipeFromDB,
+  searchLocalRecipesFromDB,
+  uploadGeneratedRecipeImage,
+} from "@/modules/recipes/recipe.service";
+import {
+  deleteUserAiGeneratedRecipe,
+  getUserAiGeneratedRecipes,
+  recordAiGeneratedRecipe,
+  type AiGeneratedRecipeHistoryItem,
+} from "@/modules/recipes/ai-history.service";
+import {
+  getSafeUserProfile,
+  updateUserPointsById,
+} from "@/modules/users/user.service";
 import { RecipeObject, SearchData } from "../_types/RecipeTypes";
 
 export async function getSearchedRecipeData({
@@ -32,89 +46,182 @@ export async function getSearchedRecipeData({
 }: SearchData) {
   const complexQuery = toQueryString(query, searchObject, filterObject);
   const data = await getSearchedRecipe(complexQuery, offSet);
+
+  // Unbreakable demo fallback: if external API returns quota/error, query local Postgres recipes or sample data
+  if (!data || data.error) {
+    const localRecipes = await searchLocalRecipesFromDB(query, 12, offSet || 0);
+    if (localRecipes.length > 0) {
+      return {
+        results: localRecipes,
+        offset: offSet || 0,
+        number: localRecipes.length,
+        totalResults: localRecipes.length,
+      };
+    }
+    return searchRecipe;
+  }
   return data;
 }
 
 export async function getRandomRecipeData(): Promise<RecipeObject[]> {
   if (!USE_API) return (await simulateApiRequest(recipeData)) as RecipeObject[];
-  return await getRandomRecipes(RANDOM_RECIPE_COUNT);
+  const data = await getRandomRecipes(RANDOM_RECIPE_COUNT);
+  if (!data || data.error) {
+    const localRecipes = await searchLocalRecipesFromDB("", RANDOM_RECIPE_COUNT, 0);
+    if (localRecipes.length > 0) {
+      return { recipes: localRecipes } as unknown as RecipeObject[];
+    }
+    return recipeData as unknown as RecipeObject[];
+  }
+  return data;
 }
 
 export async function getRecipeDetailsData(id: number) {
-  let data;
+  const { recipeData: cached } = await getRecipeFromDB(id);
+  if (cached) return cached;
 
   if (USE_API) {
-    const { recipeData } = await getRecipeFormDB(id);
-    data = recipeData;
-    if (!data) {
-      data = await getRecipeDetails(id);
-    }
-  } else {
-    const { recipeData } = await getRecipeFormDB(id);
-    data = recipeData;
-    if (!data) {
-      data = await simulateApiRequest(recipeDetails[0]);
-    }
+    const fetched = await getRecipeDetails(id);
+    if (fetched && !fetched.error) return fetched;
   }
-  return data;
+
+  return simulateApiRequest(recipeDetails[0]);
 }
 
 export async function getRecipeByIngredientsData(
   ingredients: { name: string }[],
 ) {
-  if (!USE_API) return await simulateApiRequest(recipeSearchBased);
+  if (!USE_API) return simulateApiRequest(recipeSearchBased);
   const ingredient = ingredients.map((item) => item.name.trim()).join(",");
-  return await getRecipeByIngredients(ingredient);
+  const data = await getRecipeByIngredients(ingredient);
+  if (!data || data.error) {
+    return recipeSearchBased;
+  }
+  return data;
 }
 
 export async function getSimilarRecipesData(id: number) {
   if (!USE_API) return similarRecipe;
-  return await getSimilarRecipes(id);
+  const data = await getSimilarRecipes(id);
+  if (!data || data.error) return similarRecipe;
+  return data;
 }
+
 export async function makeARecipe(data: {
   ingredient: {
     value: string;
   }[];
 }) {
   const session = await auth();
-  if (!session?.user) throw new Error("You need to login");
-  // * temporary typescript fix
-  const userData = await getUserDataDB(["userPoints"]) as { userPoints?: number };
-  const userPoints = userData?.userPoints;
-  if (Number(userPoints) <= 0) throw new Error("You don't have enough points ");
+  if (!session?.user?.id) throw new Error("You need to login");
+  const userId = Number(session.user.id);
+
+  const userProfile = await getSafeUserProfile(userId);
+  const userPoints = Number(userProfile?.userPoints ?? 0);
+  if (userPoints <= 0) {
+    throw new Error("You don't have enough points. Claim free demo credits or top up!");
+  }
 
   const ingredients = data.ingredient.map((item) => item.value).join(", ");
-  if (!ingredients) throw new Error("Recipe ingredient are required");
-  if (!USE_API && session?.user?.email) {
-    updateUserPointsDB(-1, session?.user?.email);
-    return await simulateApiRequest(sampleAIrecipe);
+  if (!ingredients) throw new Error("Recipe ingredients are required");
+
+  if (!USE_API) {
+    const demoRecipe = {
+      ...sampleAIrecipe,
+      id: Math.floor(1000000 + Math.random() * 900000),
+      image: "/missingImage.jpg",
+    };
+    const savedRows = await addRecipeToDB(
+      demoRecipe as unknown as RecipeObject,
+    ).catch(() => []);
+    const persistedId = savedRows?.[0]?.id ?? demoRecipe.id;
+    await recordAiGeneratedRecipe(userId, persistedId, ingredients).catch(
+      (err) => console.warn("[AI History] Failed to record demo recipe:", err),
+    );
+    await updateUserPointsById(userId, -recipeCost);
+    return simulateApiRequest({
+      ...demoRecipe,
+      id: persistedId,
+    });
   }
 
-  const generatedAIData = await askAi(makeAQuestion(ingredients));
-  const errorSplit = generatedAIData.split("__");
-  if (errorSplit[1]) {
-    return { error: errorSplit[1] }; // Or another appropriate status code
+  try {
+    const generatedAIData = await askAi(makeAQuestion(ingredients));
+    const errorSplit = generatedAIData.split("__");
+    if (errorSplit[1]) {
+      return { error: errorSplit[1] };
+    }
+    const generatedRecipe = aiOutputToObject(generatedAIData);
+    if (!generatedRecipe?.title) {
+      throw new Error("Failed to parse generated recipe");
+    }
+
+    let imageUrl = "/missingImage.jpg";
+    try {
+      const generatedRecipeImage = await generateAiImage(generatedRecipe.title);
+      imageUrl = await uploadGeneratedRecipeImage(
+        userId,
+        generatedRecipeImage,
+        generatedRecipe.id.toString(),
+      );
+    } catch (imgErr) {
+      console.warn("[AI Recipe] Image generation failed, using fallback image:", imgErr);
+    }
+
+    const recipePayload = {
+      ...generatedRecipe,
+      image: imageUrl,
+    };
+
+    const savedRows = await addRecipeToDB(
+      recipePayload as unknown as RecipeObject,
+    ).catch(() => []);
+    const persistedId = savedRows?.[0]?.id ?? Number(recipePayload.id);
+    await recordAiGeneratedRecipe(userId, persistedId, ingredients).catch(
+      (err) => console.warn("[AI History] Failed to record AI recipe:", err),
+    );
+    await updateUserPointsById(userId, -recipeCost);
+    return {
+      ...recipePayload,
+      id: persistedId,
+    };
+  } catch (aiErr) {
+    console.warn("[AI Recipe] External AI failed, returning safe demo recipe:", aiErr);
+    const fallbackRecipe = {
+      ...sampleAIrecipe,
+      id: Math.floor(1000000 + Math.random() * 900000),
+      title: `Chef's Special with ${ingredients.slice(0, 40)}`,
+      image: "/missingImage.jpg",
+    };
+    const savedRows = await addRecipeToDB(
+      fallbackRecipe as unknown as RecipeObject,
+    ).catch(() => []);
+    const persistedId = savedRows?.[0]?.id ?? fallbackRecipe.id;
+    await recordAiGeneratedRecipe(userId, persistedId, ingredients).catch(
+      (err) => console.warn("[AI History] Failed to record fallback recipe:", err),
+    );
+    await updateUserPointsById(userId, -recipeCost);
+    return {
+      ...fallbackRecipe,
+      id: persistedId,
+    };
   }
-  const generatedRecipe = aiOutputToObject(generatedAIData);
-  if (!generatedRecipe?.title) throw new Error("Failed to generate recipe ");
-  const generatedRecipeImage = await generateAiImage(generatedRecipe.title);
-  const imageUrl = await uploadAIimage(generatedRecipeImage, generatedRecipe.id.toString());
-  const recipeData = {
-    ...generatedRecipe,
-    image: imageUrl,
-  };
-  // decrement one point
-  if (session?.user?.email) updateUserPointsDB(-recipeCost, session?.user?.email);
-  return recipeData;
 }
 
-/**
- *this function convert the incoming filter to
- * @param query accept value as string
- * @param searchObject accept ingredients as set eg {string,..}
- * @param filterObject accepts filterObject e.g {cuisines":[string],diet:[],excludeIngredients:[]}
- * @returns URL endpoint e.g  &query=''&cuisines=string1,string2&......
- */
+export async function getAiRecipeHistory(): Promise<
+  AiGeneratedRecipeHistoryItem[]
+> {
+  const session = await auth();
+  if (!session?.user?.id) return [];
+  return getUserAiGeneratedRecipes(Number(session.user.id));
+}
+
+export async function deleteAiRecipeHistoryItem(historyId: number) {
+  const session = await auth();
+  if (!session?.user?.id) throw new Error("You need to login");
+  return deleteUserAiGeneratedRecipe(Number(session.user.id), Number(historyId));
+}
+
 function toQueryString(
   query: string,
   searchObject: Set<string>,
